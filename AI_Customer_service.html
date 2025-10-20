@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能物流ERP系统 - AI功能演示</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .chat-bubble {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        .chat-bubble.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #9ca3af;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+        /* The takeaways CSS rules are no longer needed but kept for completeness in style block */
+        #takeaways {
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        #takeaways.visible {
+            opacity: 1;
+        }
+    </style>
+    <!-- Chosen Palette: Calm Harmony (Light Slate/Gray, Professional Blue Accent) -->
+    <!-- Application Structure Plan: A single-view, story-driven SPA. The core is an animated chat simulation triggered by a "Start Demo" button. This linear, presenter-controlled flow is chosen to create a dynamic and impactful demonstration from the static source text. The "Key Takeaways" section has been removed per user request to simplify the presentation flow. -->
+    <!-- Visualization & Content Choices: Report Info: Chat conversation -> Goal: Demonstrate AI capability -> Viz: HTML/CSS styled chat interface -> Interaction: Button-triggered, timed message animation -> Justification: Creates a "live demo" feel, enhancing engagement -> Library/Method: Vanilla JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900">LLM大模型驱动的智能物流ERP系统</h1>
+            <h2 class="text-xl md:text-2xl text-blue-600 mt-2 font-semibold">赋能运达物流，实现7x24小时客户服务自动化</h2>
+        </header>
+
+        <main>
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200">
+                <div class="bg-slate-100 p-4 rounded-t-2xl border-b border-slate-200">
+                    <h3 class="text-lg font-bold text-slate-900">运达智能助理 (Winda AI Assistant)</h3>
+                    <p class="text-sm text-green-600 font-medium">● 状态: 7x24小时在线</p>
+                </div>
+                
+                <div id="chat-window" class="p-4 md:p-6 h-96 overflow-y-auto space-y-4 flex flex-col">
+                    <!-- Messages will be injected here -->
+                </div>
+            </div>
+
+            <div class="text-center mt-8">
+                <button id="start-demo-btn" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-blue-700 transition-all duration-300 transform hover:scale-105">
+                    开始演示
+                </button>
+            </div>
+            
+        </main>
+    </div>
+
+    <script>
+        const chatWindow = document.getElementById('chat-window');
+        const startDemoBtn = document.getElementById('start-demo-btn');
+        // Removed: const takeawaysSection = document.getElementById('takeaways');
+
+        const messages = [
+            // UPDATED: HK to Shenzhen by Truck
+            { sender: 'customer', text: '你好，我有一批货物要从香港运到深圳，大概是5个立方，主要是电子产品。想了解一下最快的陆运方案和大概的报价。', time: '22:15' },
+            // UPDATED: Mentioning Road Transport and Customs
+            { sender: 'ai', text: '张先生您好！感谢您选择运达物流。查询香港到深圳的陆运方案，为确保报价精准，我需要您提供货物的预计重量，并确认货物是否需要中港车报关。', time: '22:15' },
+            { sender: 'customer', text: '重量大概800公斤，不含锂电池。你们这么晚了还有人在线？效率真高！', time: '22:16' },
+            { 
+                sender: 'ai', 
+                multi: [
+                    '我是您的7x24小时智能物流助理，随时为您服务。根据您提供的800公斤、5立方米普货信息，系统已为您匹配最佳方案：',
+                    '<ul class="list-disc list-inside mt-2 space-y-1"><li><strong>推荐方案:</strong> “中港直通”陆运服务 (整车)</li><li><strong>预计时效:</strong> 12小时内送达 (过境手续顺利)</li><li><strong>初步估算费用:</strong> ¥4,500元 (包含基本报关费)</li></ul>',
+                    '同时，系统已为您自动生成了初步的订舱单草稿，并为您预约了业务经理李先生明天上午9:30与您联系，确认报关细节。您看可以吗？'
+                ],
+                time: '22:16' 
+            },
+            { sender: 'customer', text: '太棒了！可以，就这么安排！', time: '22:17' },
+        ];
+
+        function createBubble(message) {
+            const bubbleWrapper = document.createElement('div');
+            const bubble = document.createElement('div');
+            const header = document.createElement('p');
+            header.className = 'text-xs font-bold mb-1';
+            
+            if (message.sender === 'customer') {
+                bubbleWrapper.className = 'flex justify-start';
+                bubble.className = 'bg-slate-200 text-slate-800 rounded-lg rounded-bl-none p-3 max-w-md';
+                header.textContent = `客户 (张先生) - ${message.time}`;
+                header.className += ' text-slate-700';
+            } else {
+                bubbleWrapper.className = 'flex justify-end';
+                bubble.className = 'bg-blue-600 text-white rounded-lg rounded-br-none p-3 max-w-md';
+                header.textContent = `运达智能助理 - ${message.time}`;
+                header.className += ' text-blue-200';
+            }
+            
+            bubble.appendChild(header);
+
+            if (message.multi) {
+                message.multi.forEach(part => {
+                    const content = document.createElement('p');
+                    content.innerHTML = part;
+                    content.className = 'text-sm';
+                    bubble.appendChild(content);
+                });
+            } else {
+                const content = document.createElement('p');
+                content.textContent = message.text;
+                content.className = 'text-sm';
+                bubble.appendChild(content);
+            }
+
+            bubbleWrapper.appendChild(bubble);
+            bubbleWrapper.classList.add('chat-bubble');
+            return bubbleWrapper;
+        }
+
+        function showTypingIndicator() {
+            const typingWrapper = document.createElement('div');
+            typingWrapper.id = 'typing-indicator';
+            typingWrapper.className = 'flex justify-end';
+            typingWrapper.innerHTML = `
+                <div class="bg-blue-600 text-white rounded-lg rounded-br-none p-3 max-w-md">
+                    <div class="typing-indicator">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            `;
+            chatWindow.appendChild(typingWrapper);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        async function runDemo() {
+            startDemoBtn.disabled = true;
+            startDemoBtn.textContent = '演示进行中...';
+            startDemoBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            
+            chatWindow.innerHTML = '';
+            // Removed: takeawaysSection.classList.add('invisible');
+            // Removed: takeawaysSection.classList.remove('visible');
+
+            for (let i = 0; i < messages.length; i++) {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                if (messages[i].sender === 'ai') {
+                    showTypingIndicator();
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    removeTypingIndicator();
+                }
+
+                const bubbleElement = createBubble(messages[i]);
+                chatWindow.appendChild(bubbleElement);
+                await new Promise(resolve => setTimeout(resolve, 100));
+                
+                bubbleElement.classList.add('visible');
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+
+            // Removed: Logic to show takeaways section after the demo
+            // await new Promise(resolve => setTimeout(resolve, 1500));
+            // takeawaysSection.classList.remove('invisible');
+            // takeawaysSection.classList.add('visible');
+            
+            startDemoBtn.disabled = false;
+            startDemoBtn.textContent = '重新演示';
+            startDemoBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        startDemoBtn.addEventListener('click', runDemo);
+    </script>
+
+</body>
+</html>
